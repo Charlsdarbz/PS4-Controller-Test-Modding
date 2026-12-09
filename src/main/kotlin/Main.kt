@@ -1,11 +1,9 @@
 package me.koda
 
-import me.koda.constants.ColorPresets
-import me.koda.data.RGBColor
-import me.koda.utils.ColorUtils
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import me.koda.ui.ControllerUI
 import me.koda.utils.ControllerUtils
-import org.lwjgl.sdl.SDL
-import org.lwjgl.sdl.SDLEvents
 import org.lwjgl.sdl.SDLGamepad
 import org.lwjgl.sdl.SDLInit
 
@@ -14,35 +12,35 @@ import org.lwjgl.sdl.SDLInit
 fun main() {
     // init SDL Gamepad thing
     val success = SDLInit.SDL_Init(SDLInit.SDL_INIT_GAMEPAD);
-    println("SDL Init: $success")
 
+    if (!success) {
+        println("SDL Init failed")
+        return
+    }
+    val gamepad = ControllerUtils.loadGamepad()
 
-    // get all gamepads connected to the system
-    val gamepads = SDLGamepad.SDL_GetGamepads()
-    println("Gamepads" + gamepads)
-
-    if (gamepads != null && gamepads.hasRemaining()) {
-        val id = gamepads.get()
-        // connect and identify gamepad
-        val gamepad = SDLGamepad.SDL_OpenGamepad(id)
-
-        println("Gamepad ID: $id")
-        println("Gamepad: $gamepad")
-        println("Controller name: ${SDLGamepad.SDL_GetGamepadName(gamepad)}")
-
-        while (true) {
-            SDLEvents.SDL_PumpEvents()
-            val rainbow = ColorUtils.rainbowSine(System.currentTimeMillis() / 1000.0)
-
-            ControllerUtils.setLEDColor(gamepad, rainbow)
-
-
-
-
-            Thread.sleep(10)
-        }
+    if (gamepad == null) {
+        println("No gamepad found")
+    } else {
+        println("Game pad found: $gamepad")
     }
 
 
 
+    // launch compose application thing
+    try {
+        application {
+            Window(
+                onCloseRequest = ::exitApplication,
+                title = "Controller Modding"
+            ) {
+                ControllerUI(gamepad != null, controllerName = SDLGamepad.SDL_GetGamepadName(gamepad?.toLong() ?: 0L).toString(), gamepad = gamepad)
+            }
+        }
+    } finally {
+        gamepad?.let { SDLGamepad.SDL_CloseGamepad(it) }
+        SDLInit.SDL_Quit()
+    }
+
 }
+

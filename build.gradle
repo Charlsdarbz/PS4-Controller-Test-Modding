@@ -1,25 +1,41 @@
+
 plugins {
     id 'org.jetbrains.kotlin.jvm' version '2.4.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.10'
+    id 'org.jetbrains.compose' version '1.10.0'
 }
 
 group = 'me.koda'
 version = '1.0-SNAPSHOT'
 
 repositories {
+    google()
     mavenCentral()
 }
 
 dependencies {
     testImplementation 'org.jetbrains.kotlin:kotlin-test'
+
     implementation 'org.lwjgl:lwjgl:3.4.0'
     implementation 'org.lwjgl:lwjgl-sdl:3.4.0'
 
     runtimeOnly 'org.lwjgl:lwjgl:3.4.0:natives-windows'
     runtimeOnly 'org.lwjgl:lwjgl-sdl:3.4.0:natives-windows'
+
+    implementation 'org.jetbrains.compose.desktop:desktop-jvm-windows-x64:1.10.0'
+    implementation 'org.jetbrains.compose.runtime:runtime:1.10.0'
+    implementation 'org.jetbrains.compose.foundation:foundation:1.10.0'
+    implementation 'org.jetbrains.compose.material:material:1.10.0'
 }
 
 kotlin {
     jvmToolchain(21)
+}
+
+compose.desktop {
+    application {
+        mainClass = 'me.koda.MainKt'
+    }
 }
 
 test {
