@@ -16,4 +16,10 @@ enum class ColorPresets(rgbColor: RGBColor) {
 
     fun getRGBColor(): RGBColor = rgbColor
 
+    /* saves me from having to call getRGBColor() and
+     * then converting it to a byte every time I want to change the color of the controller LED light
+     */
+    fun getRGBColorAsByteArray(): ByteArray
+        = byteArrayOf(rgbColor.red.toByte(), rgbColor.green.toByte(), rgbColor.blue.toByte())
+
 }
