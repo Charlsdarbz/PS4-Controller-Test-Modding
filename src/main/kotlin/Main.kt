@@ -1,5 +1,7 @@
 package me.koda
 
+import me.koda.constants.ColorPresets
+import me.koda.data.RGBColor
 import me.koda.utils.ColorUtils
 import org.lwjgl.sdl.SDL
 import org.lwjgl.sdl.SDLEvents
@@ -29,13 +31,15 @@ fun main() {
 
         while (true) {
             SDLEvents.SDL_PumpEvents()
-            val color = ColorUtils.rainbowSine(System.currentTimeMillis() / 1000.0)
+            val rainbow = ColorUtils.rainbowSine(System.currentTimeMillis() / 1000.0)
+
+
 
             val changedLEDColor = SDLGamepad.SDL_SetGamepadLED(
                 gamepad,
-                color.red.toByte(),
-                color.green.toByte(),
-                color.blue.toByte()
+                ColorPresets.FULL_DARK_BLUE.getRGBColor().red.toByte(),
+                ColorPresets.FULL_DARK_BLUE.getRGBColor().green.toByte(),
+                ColorPresets.FULL_DARK_BLUE.getRGBColor().blue.toByte()
             )
 
             Thread.sleep(10)
