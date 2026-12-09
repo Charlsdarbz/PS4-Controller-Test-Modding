@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.atan2
 import kotlin.math.sin
+import kotlin.math.sqrt
 import org.lwjgl.system.MemoryStack
 
 // music and the controller visual wrote by github-copilot, the rest of the code is written by me
@@ -158,12 +159,15 @@ fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Control
     var accel by remember { mutableStateOf(floatArrayOf(0f, 0f, 0f)) }
     var gyro by remember { mutableStateOf(floatArrayOf(0f, 0f, 0f)) }
     var hasMotion by remember { mutableStateOf(false) }
+    var pressCounts by remember { mutableStateOf(emptyMap<String, Int>()) }
+    var trails by remember { mutableStateOf(listOf<List<Offset>>(emptyList(), emptyList())) }
 
     LaunchedEffect(gamepad) {
         val handle = gamepad ?: return@LaunchedEffect
         val eng = engine ?: return@LaunchedEffect
         val music = eng.music
         var muteWasDown = false
+        var prevPressed = emptySet<String>()
         var lastBatteryCheck = 0L
         hasMotion = SDLGamepad.SDL_GamepadHasSensor(handle, SDLSensor.SDL_SENSOR_ACCEL) &&
             SDLGamepad.SDL_GamepadHasSensor(handle, SDLSensor.SDL_SENSOR_GYRO)
@@ -189,6 +193,7 @@ fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Control
                 batteryState = power.first
                 batteryPercent = power.second
             }
+            val gyroMag = sqrt(gyro[0] * gyro[0] + gyro[1] * gyro[1] + gyro[2] * gyro[2])
             val lowBattery = batteryPercent in 0..15 && batteryState == SDLPower.SDL_POWERSTATE_ON_BATTERY
 
             val leftPosition = ControllerUtils.getLeftStickPosition(handle)
@@ -212,14 +217,23 @@ fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Control
             }
             muteWasDown = muteDown
 
+            // written by github-copilot: press counter and touchpad trails
+            (pressed - prevPressed).forEach { pressCounts = pressCounts + (it to (pressCounts[it] ?: 0) + 1) }
+            prevPressed = pressed
+            trails = List(2) { i ->
+                val f = fingers.getOrNull(i)
+                if (f != null && f.down) (trails[i] + Offset(f.x, f.y)).takeLast(40) else emptyList()
+            }
+
             music.update(pressed, fingers.map { it.down to it.x }, leftStickX, rightTrigger)
 
             val color = if (lowBattery) {
                 // written by github-copilot: pulse red when the battery is low
                 RGBColor((((sin(now / 250.0) + 1) / 2) * 255).toInt(), 0, 0)
             } else {
-                eng.currentColor(LedInput(now / 1000.0, leftStickX, leftStickY, leftTrigger, rightTrigger))
+                eng.currentColor(LedInput(now / 1000.0, leftStickX, leftStickY, leftTrigger, rightTrigger, accel, gyroMag, fingers.firstOrNull { it.down }?.x ?: -1f))
             }
+            eng.updateHaptics(leftTrigger, rightTrigger, gyroMag)
             ControllerUtils.setLEDColor(handle, color)
             delay(10)
         }
@@ -237,6 +251,7 @@ fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Control
                 Text("Controller Name: $controllerName", style = MaterialTheme.typography.body1)
                 // written by github-copilot
                 Text("Battery: ${batteryText(batteryPercent, batteryState)}")
+                Text("Presses: ${pressCounts.values.sum()}" + (pressCounts.maxByOrNull { it.value }?.let { "  (most: ${it.key} x${it.value})" } ?: ""))
                 if (hasMotion) {
                     Text("Gyro: %.2f, %.2f, %.2f rad/s".format(gyro[0], gyro[1], gyro[2]))
                     Text("Accel: %.2f, %.2f, %.2f m/s²".format(accel[0], accel[1], accel[2]))
@@ -260,7 +275,7 @@ fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Control
             // written by github-copilot: the whole controller drawing rotates with the real controller
             val roll = if (hasMotion) Math.toDegrees(atan2(accel[0].toDouble(), accel[2].toDouble())).toFloat() else 0f
             val pitch = if (hasMotion) Math.toDegrees(atan2(accel[1].toDouble(), accel[2].toDouble())).toFloat() else 0f
-            ControllerVisual(pressed, fingers, leftStickX, leftStickY, rightStickX, rightStickY, leftTrigger, rightTrigger, roll, pitch)
+            ControllerVisual(pressed, fingers, leftStickX, leftStickY, rightStickX, rightStickY, leftTrigger, rightTrigger, roll, pitch, trails)
         }
         if (engine != null) {
             Spacer(Modifier.height(16.dp))
@@ -277,6 +292,7 @@ private fun ControllerVisual(
     lx: Float, ly: Float, rx: Float, ry: Float,
     lt: Float, rt: Float,
     roll: Float = 0f, pitch: Float = 0f,
+    trails: List<List<Offset>> = emptyList(),
 ) {
     val off = Color(0xFF9E9E9E)
     val on = Color(0xFF29B6F6)
@@ -328,6 +344,14 @@ private fun ControllerVisual(
         rect("Touchpad", Offset(w / 2 - 60.dp.toPx(), 80.dp.toPx()), Size(120.dp.toPx(), 60.dp.toPx()))
         val padTL = Offset(w / 2 - 60.dp.toPx(), 80.dp.toPx())
         val padSize = Size(120.dp.toPx(), 60.dp.toPx())
+        trails.forEachIndexed { i, trail ->
+            trail.zipWithNext().forEachIndexed { n, (a, b) ->
+                val alpha = (n + 1f) / trail.size
+                val col = (if (i == 0) Color(0xFFFF7043) else Color(0xFF66BB6A)).copy(alpha = alpha)
+                drawLine(col, Offset(padTL.x + a.x * padSize.width, padTL.y + a.y * padSize.height),
+                    Offset(padTL.x + b.x * padSize.width, padTL.y + b.y * padSize.height), 4f)
+            }
+        }
         fingers.forEachIndexed { i, f ->
             if (f.down) {
                 val c = Offset(padTL.x + f.x * padSize.width, padTL.y + f.y * padSize.height)
@@ -380,6 +404,7 @@ private fun EffectsPanel(engine: EffectEngine, scope: CoroutineScope) {
     fun run(effects: Map<String, suspend () -> Unit>) = effects.mapValues { (_, block) -> { scope.launch { block() }; Unit } }
 
     EffectGroup("LED modes", engine.ledModes.mapValues { (name, _) -> { engine.ledMode = name } })
+    EffectGroup("Continuous haptics", engine.hapticModes)
     EffectGroup("Rumble", run(engine.rumbleEffects))
     EffectGroup("Music", run(engine.musicEffects))
     if (engine.isPS5) EffectGroup("PS5 only", run(engine.ps5Effects))
