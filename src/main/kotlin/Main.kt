@@ -2,9 +2,7 @@ package me.koda
 
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import me.koda.ui.ControllerUI
-import me.koda.utils.ControllerUtils
-import org.lwjgl.sdl.SDLGamepad
+import me.koda.ui.ControllerApp
 import org.lwjgl.sdl.SDLInit
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
@@ -17,28 +15,17 @@ fun main() {
         println("SDL Init failed")
         return
     }
-    val gamepad = ControllerUtils.loadGamepad()
-
-    if (gamepad == null) {
-        println("No gamepad found")
-    } else {
-        println("Game pad found: $gamepad")
-    }
-
-
-
-    // launch compose application thing
+    // launch compose application thing (the UI handles hot-plugging the controller)
     try {
         application {
             Window(
                 onCloseRequest = ::exitApplication,
                 title = "Controller Modding"
             ) {
-                ControllerUI(gamepad != null, controllerName = SDLGamepad.SDL_GetGamepadName(gamepad?.toLong() ?: 0L).toString(), gamepad = gamepad)
+                ControllerApp()
             }
         }
     } finally {
-        gamepad?.let { SDLGamepad.SDL_CloseGamepad(it) }
         SDLInit.SDL_Quit()
     }
 
