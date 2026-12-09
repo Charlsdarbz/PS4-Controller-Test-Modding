@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import me.koda.utils.ControllerUtils
 import org.lwjgl.sdl.SDLEvents
+import org.lwjgl.sdl.SDLGamepad
 
 @Composable
 fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Controller", gamepad: Long? = null) {
@@ -51,11 +52,19 @@ fun ControllerUI(isConnected: Boolean, controllerName: String = "Unknown Control
             Text("Controller Modding", style = MaterialTheme.typography.h6)
             Text("Controller is ${if (isConnected) "connected" else "not connected"}", style = MaterialTheme.typography.body1)
             Text("Controller Name: $controllerName", style = MaterialTheme.typography.body1)
-
+            Text(" ")
             Text("Left Stick X: $leftStickX")
             Text("Left Stick Y: $leftStickY")
+            Text(" ")
             Text("Right Stick X: $rightStickX")
             Text("Right Stick Y: $rightStickY")
+            Text(" ")
+            Text("❎ Pressed: ${SDLGamepad.SDL_GetGamepadButton(gamepad!!.toLong(), 0)}")
+            Text("🔼 Pressed: ${SDLGamepad.SDL_GetGamepadButton(gamepad!!.toLong(), 3)}")
+            Text("⭕ Pressed: ${SDLGamepad.SDL_GetGamepadButton(gamepad!!.toLong(), 1)}")
+            Text("🟦 Pressed: ${SDLGamepad.SDL_GetGamepadButton(gamepad!!.toLong(), 2)}")
+
+
         }
     }
 }
