@@ -1,11 +1,11 @@
 package me.koda
 
+import me.koda.utils.ColorUtils
 import org.lwjgl.sdl.SDL
 import org.lwjgl.sdl.SDLEvents
 import org.lwjgl.sdl.SDLGamepad
 import org.lwjgl.sdl.SDLInit
 
-var brightness = 1.0
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 fun main() {
@@ -29,6 +29,9 @@ fun main() {
 
         while (true) {
             SDLEvents.SDL_PumpEvents()
+            val color = ColorUtils.rainbowSine(System.currentTimeMillis() / 1000.0)
+
+            val changedLEDColor = g
 
             Thread.sleep(10)
         }
