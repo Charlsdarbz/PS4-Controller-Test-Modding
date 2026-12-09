@@ -11,6 +11,11 @@ repositories {
 
 dependencies {
     testImplementation 'org.jetbrains.kotlin:kotlin-test'
+    implementation 'org.lwjgl:lwjgl:3.4.0'
+    implementation 'org.lwjgl:lwjgl-sdl:3.4.0'
+
+    runtimeOnly 'org.lwjgl:lwjgl:3.4.0:natives-windows'
+    runtimeOnly 'org.lwjgl:lwjgl-sdl:3.4.0:natives-windows'
 }
 
 kotlin {
