@@ -31,7 +31,12 @@ fun main() {
             SDLEvents.SDL_PumpEvents()
             val color = ColorUtils.rainbowSine(System.currentTimeMillis() / 1000.0)
 
-            val changedLEDColor = g
+            val changedLEDColor = SDLGamepad.SDL_SetGamepadLED(
+                gamepad,
+                color.red.toByte(),
+                color.green.toByte(),
+                color.blue.toByte()
+            )
 
             Thread.sleep(10)
         }
